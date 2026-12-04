@@ -43,7 +43,7 @@ function isWorkingDay(d){date(d);if(!CALENDAR[+d.slice(0,4)])throw new SocError(
  throw new SocError('DAILY_CALENDAR_NOT_APPROVED',409);
 }
 function minutes(row){const v=row.socrates_minutes??(row.day_fraction==null?null:Number(row.day_fraction)*480);return v==null?null:Number(v);}
-function creative(master,obj){return master==='Витя Комисар'&&['подсолнух','ирис','тюльпан','титан цвет'].some(s=>norm(obj).includes(s));}
+function creative(master,obj,workDate){return master==='Витя Комисар'&&(['подсолнух','ирис','тюльпан','титан цвет'].some(s=>norm(obj).includes(s))||(objectKey(obj)==='293'&&String(workDate||'').startsWith('2026-11')));}
 function objectKey(obj){if(obj==null)return null;let s=norm(obj);s=s.replace(/^#\s*(\d+)$/,'$1');return s||null;}
 function rateAt(rates,master,d){date(d);return rates.filter(r=>r.master===master&&r.effective_from<=d&&(!r.effective_to||r.effective_to>=d)).sort((a,b)=>b.effective_from.localeCompare(a.effective_from))[0]||null;}
 function rowAmount(row,rates,wdOverride){
@@ -52,7 +52,7 @@ function rowAmount(row,rates,wdOverride){
  const d=date(row.work_date instanceof Date?row.work_date.toISOString():row.work_date);
  const r=rateAt(rates,row.master,d);if(!r)return {amount:0,unpriced:true};
  const wd=wdOverride??workdays(d.slice(0,7));if(!Number.isSafeInteger(wd)||wd<1||wd>31)throw new SocError('INVALID_WORKDAYS');
- const base=creative(row.master,row.object)?120000:Number(r.base);
+ const base=creative(row.master,row.object,d)?120000:Number(r.base);
  return {amount:m/480*base/wd*(row.category==='teaching'?1.45:1),unpriced:false,rate:base/wd};
 }
 function payroll(rows,rates,m,wdOverride){
@@ -61,13 +61,15 @@ function payroll(rows,rates,m,wdOverride){
  for(const row of rows){if(row.category==='ignore')continue;const d=date(row.work_date instanceof Date?row.work_date.toISOString():row.work_date);if(d<from||d>to)continue;
   const out=result[row.master]??={master:row.master,minutes:0,subtotal:0,bonus:0,amount:0,unresolved:0,unpriced:0,openQuestions:0,rows:[]};
   const a=rowAmount({...row,work_date:d},rates,wdOverride);const mins=minutes(row);out.rows.push({...row,work_date:d,...a,minutes:mins});
-  out.subtotal+=a.amount;out.unresolved+=a.unresolved?1:0;out.unpriced+=a.unpriced?1:0;out.openQuestions+=row.clarify||row.clarify_question?1:0;if(row.category!=='absence')out.minutes+=mins||0;
+  out.subtotal+=a.amount;out.teachingSubtotal=(out.teachingSubtotal||0)+(row.category==='teaching'?a.amount:0);out.unresolved+=a.unresolved?1:0;out.unpriced+=a.unpriced?1:0;out.openQuestions+=row.clarify||row.clarify_question?1:0;if(row.category!=='absence')out.minutes+=mins||0;
  }
  for(const out of Object.values(result)){
   // Leadership is a monthly fixed duty, including remote work; independent of shop hours.
   const bonuses=[...new Set(rates.filter(r=>r.master===out.master&&r.effective_from<=to&&(!r.effective_to||r.effective_to>=from)).map(r=>Number(r.bonus)))];
   if(bonuses.length>1)throw new SocError('BONUS_POLICY_REQUIRED',409);out.bonus=bonuses[0]||0;
   out.amount=Math.round((out.subtotal+out.bonus+Number.EPSILON)*100)/100;
+  out.teachingAmount=Math.round(((out.teachingSubtotal||0)+Number.EPSILON)*100)/100;
+  out.ordinaryAmount=Math.round((out.amount-out.bonus-out.teachingAmount+Number.EPSILON)*100)/100;
  }
  return result;
 }
