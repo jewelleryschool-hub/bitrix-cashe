@@ -43,7 +43,7 @@ function isWorkingDay(d){date(d);if(!CALENDAR[+d.slice(0,4)])throw new SocError(
  throw new SocError('DAILY_CALENDAR_NOT_APPROVED',409);
 }
 function minutes(row){const v=row.socrates_minutes??(row.day_fraction==null?null:Number(row.day_fraction)*480);return v==null?null:Number(v);}
-function creative(master,obj,workDate){return master==='Витя Комисар'&&(['подсолнух','ирис','тюльпан','титан цвет'].some(s=>norm(obj).includes(s))||(objectKey(obj)==='293'&&String(workDate||'').startsWith('2026-11')));}
+function creative(master,obj,workDate){return master==='Витя Комисар'&&(['подсолнух','ирис','тюльпан','титан цвет'].some(s=>norm(obj).includes(s))||(objectKey(obj)==='293'&&['2026-11','2026-12'].includes(String(workDate||'').slice(0,7))));}
 function objectKey(obj){if(obj==null)return null;let s=norm(obj);s=s.replace(/^#\s*(\d+)$/,'$1');return s||null;}
 function rateAt(rates,master,d){date(d);return rates.filter(r=>r.master===master&&r.effective_from<=d&&(!r.effective_to||r.effective_to>=d)).sort((a,b)=>b.effective_from.localeCompare(a.effective_from))[0]||null;}
 function rowAmount(row,rates,wdOverride){
