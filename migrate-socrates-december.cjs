@@ -1,7 +1,7 @@
 'use strict';
 const {Pool} = require('pg');
 const C = require('./socrates/december-release.cjs');
-const APPROVED_BATCH = 'd8af50e981960431f677ab4d12143877b1403f4d4cabf4253cff89541a760183';
+const APPROVED_BATCH = '3e246dfe2d5ae888e38d50156977ae871187e4c2d40ee266887871619acedd74';
 const pool = new Pool({connectionString: process.env.DATABASE_URL, ssl: {rejectUnauthorized: false}, connectionTimeoutMillis: 15000});
 
 (async () => {
